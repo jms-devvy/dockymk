@@ -1,9 +1,11 @@
+use rand::Rng;
+use rand::RngExt;
 use std::collections::HashMap;
 use std::env;
 use std::fs;
 use std::io::Write;
 use std::io::stdin;
-use std::process::{Command, Stdio};
+use std::process::{Command, Stdio, exit};
 
 static DEFAULTREMOTETHROWAWAYPATH: &str = "~";
 
@@ -45,9 +47,9 @@ fn main() {
     );
     println!("[*] WELCOME TO DOCKYMK [*]");
     let args: Vec<String> = env::args().collect();
-    let valid_args = ["h", "au", "dshell"];
+    let valid_args: Vec<String> = vec!["h".to_string(), "au".to_string(), "dshell".to_string()];
     let mut valid_arg_found = false;
-    if args.len() <= 2 {
+    if args.len() < 2 {
         println!("[!] Bad arguments. Use './dockymk h' (or 'cargo run h') for help[!]");
     }
     for valid_arg in valid_args {
@@ -60,7 +62,6 @@ fn main() {
     }
 
     if args[1] == "au" {}
-
     if args[1] == "dshell" {
         let existing_or_new = input("[?] Existing or new project? (e/n)".to_string());
         if existing_or_new == "e" {
@@ -154,11 +155,11 @@ fn main() {
 
         if existing_or_new == "n" {
             let name = input("[?] Project name: ".to_string());
-            let ip = input("[?] Machine ip: ".to_string());
+            let ip = input("[?] Machine user@ip: ".to_string());
             let password = input("[?] Machine password: ".to_string());
             let mut yninitdocker: String = String::new();
             while &yninitdocker != "y" && &yninitdocker != "n" {
-                yninitdocker = input("[?] Initialise new docker container?".to_string());
+                yninitdocker = input("[?] Initialise new docker container? (y/n)".to_string());
                 if yninitdocker != "y" && yninitdocker != "n" {
                     println!("[!] Please enter either y or n [!]");
                 }
@@ -287,12 +288,48 @@ fn add_proj_to_json(
         .expect("[!] Error saving project info [!]");
 }
 
+fn sanitize(input: &String) -> bool {
+    let mut verified: bool = true;
+    let barred_chars: Vec<char> = vec!['\'', '"', '`', ';', ' '];
+    let tovec: Vec<char> = input.chars().collect();
+    for stringchar in &tovec {
+        for barredchar in &barred_chars {
+            if stringchar == barredchar {
+                println!("[!] Banned char {} [!]", stringchar);
+                verified = false;
+            }
+        }
+    }
+    if !verified {
+        let unsanitisedmsgs: Vec<&str> = vec![
+            "You know what you're doing.",
+            "I hope your admin knows about this",
+            "Don't think I won't snitch.",
+            "If I could log things in neon red I would.",
+            "You will be found.",
+        ];
+        let mut rng = rand::rng();
+        println!(
+            "\x1b[31m{}\x1b[0m",
+            unsanitisedmsgs[rng.random_range(0..=unsanitisedmsgs.len() - 1)]
+        );
+    }
+
+    return verified;
+}
+
 fn input(q: String) -> String {
-    println!("{}", q);
     let mut buffer = String::new();
-    std::io::stdin()
-        .read_line(&mut buffer)
-        .expect("Failed to read Input!");
+    let mut verified = false;
+    while !verified {
+        buffer.clear();
+        println!("{}", q);
+        std::io::stdin()
+            .read_line(&mut buffer)
+            .expect("Failed to read Input!");
+        verified = sanitize(&buffer);
+    }
+
     return buffer.trim().to_string();
 }
 
