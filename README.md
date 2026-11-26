@@ -1,6 +1,18 @@
-
 # dockymk
 
-## automated cloud docker config through ssh
+## automated cloud docker deployment through ssh
 
 <img width="4032" height="3024" alt="dockeronwhells(1)" src="https://github.com/user-attachments/assets/e4bf5f25-d447-4574-967b-ef2d9ba73320" />
+
+## <u> What it offers </u>
+
+- Centralised management of multiple servers and projects
+- Quick deployment and management
+- Simple remote container control
+
+## <u> How to install <u>
+
+`git clone https://github.com/jms-devvy/dockymk && cd dockymk`
+
+Compile and run from source:
+`cargo build && ./target/debug/dockymk`
