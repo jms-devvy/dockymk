@@ -12,11 +12,12 @@
 
 ## <u> How to install <u>
 
-#Either:
-`git clone https://github.com/jms-devvy/dockymk && cd dockymk`
+`git clone https://github.com/jms-devvy/dockymk && cd dockymk`  
 
-Compile and run from source:
-`cargo build --release && ./target/release/dockymk`
-
-#Or:
-Download from releases
+**Either:**  
+Compile and run from source:  
+`cargo build --release && ./target/release/dockymk`  
+  
+**Or:**  
+Download from releases, then  
+`chmod +x dockymk && ./dockymk`
