@@ -45,7 +45,21 @@ fn main() {
     );
     println!("[*] WELCOME TO DOCKYMK [*]");
     let args: Vec<String> = env::args().collect();
-    let valid_args = ["h", "i", "dshell"];
+    let valid_args = ["h", "au", "dshell"];
+    let mut valid_arg_found = false;
+    if args.len() <= 2 {
+        println!("[!] Bad arguments. Use './dockymk h' (or 'cargo run h') for help[!]");
+    }
+    for valid_arg in valid_args {
+        if valid_arg == args[1] {
+            valid_arg_found = true;
+        }
+    }
+    if !valid_arg_found {
+        println!("[!] Bad arguments. Use './dockymk h' (or 'cargo run h') for help[!]");
+    }
+
+    if args[1] == "au" {}
 
     if args[1] == "dshell" {
         let existing_or_new = input("[?] Existing or new project? (e/n)".to_string());

@@ -15,4 +15,4 @@
 `git clone https://github.com/jms-devvy/dockymk && cd dockymk`
 
 Compile and run from source:
-`cargo build && ./target/debug/dockymk`
+`cargo build --release && ./target/release/dockymk`
