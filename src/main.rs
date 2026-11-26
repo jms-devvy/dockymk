@@ -1,90 +1,233 @@
 use std::collections::HashMap;
+use std::env;
 use std::fs;
 use std::io::Write;
 use std::io::stdin;
 use std::process::{Command, Stdio};
 
+static DEFAULTREMOTETHROWAWAYPATH: &str = "~";
+
 fn main() {
     {
-        println!("[*] WELCOME TO AUTOMAGIC [*]");
+        println!(
+            r#"
 
-        let existing_or_new = input("[?] Existing or new project? (e/n)".to_string());
-        if existing_or_new == "e" {
-            let mut selected_projop: Option<HashMap<String, String>> = None;
-            //keeps getting input from the user until a project is found
-            while selected_projop == None {
-                selected_projop = project_select_shell();
-            }
-            let selected_proj = selected_projop.unwrap();
 
-            if input("[?] Connect? (y/n): ".to_string()) == "y" {
-                let mut connect_type: String = "".to_string();
-                while connect_type == "" || connect_type == "h" {
-                    connect_type = input("[?] Connect type? (-h for help)".to_string());
-                    match connect_type.as_str() {
-                        "h" => println!("Check to show running docker instances."),
-                        "check" => connect(
-                            &selected_proj["ip"],
-                            &selected_proj["password"],
-                            &["docker ps".to_string(), "exit".to_string()],
-                        ),
 
-                        "kill" => connect(
-                            &selected_proj["ip"],
-                            &selected_proj["password"],
-                            &[
-                                format!("docker stop {}", &selected_proj["containername"])
-                                    .to_string(),
-                                "exit".to_string(),
-                            ],
-                        ),
-                        &_ => println!("Invalid input. Input h for help."),
+                                                                         -----. .
+                                                                        .=++++::@+.
+                                                                        .=+**+:=@#*:
+                                                               .=++=+++++++++=::.....    :++:
+                                                               .=++=++++++=++=::         =*#*-.
+                                                          .======+++======++++=====.     -*##+====-:
+               .....                                      .===++++++++==++++++=+===.     .=*******=.
+              .-=+::*+.                               .--========+++======+++===========+***=---:.
+             ..-=*--+::::. .                       .. .=**###########**#######*#########***+.   ..
+             ::--.::-:-:::-:-:---+#**=.         ..::..:-=++++++++++++++++++++++++++++++====::::::::.
+            .:=.....:::::-++**==:-+@@%+%#.             :=++++++++++**++++++++++++++++++++-.
+               ....-:-::-==+*+*==++%%%#%@#.            :==+++++++++*#*+++++++++++++++++=.
+                  ....:.:--=***=:--+****@@- ..:.  .::::---=***#%@@#+++++++++++++++++=-.
+                   .:::...:::::::-=***=:#@%.      :==+=+==+==#@@@@@%++++++++++++==-.     .*:
+                    .::..........:::==-:-%@=..:...:+++=+==+=---==+#%%%*+++==--+*****++++++%#+:
+                     .:.....      .==-:::.:::::..::----======:::-===-::::::::::::::::-=*+-%%+=.
+                      .: ..         .:::+:-==--:-::++++++===-:-========-:-========-::.:+=:+=+=.
+                      .:..-.          .:+*:=+:  ..:::::::::::::::::::::::--------------=-:.:..
+                      .@: ::          -@-#.-:.    .:::::............:::.....:::::. ....-:.:.
+                      .@= :*.         =%:=::-    .:+@%*::...................:=+=---.....::=
+                     .+#: .=.         -+:++      .:@@@%-:. ..--:           :*@@@%=:-.:-*=--
+                                                  .:+%-::.                 .-@@@@-:: .::::
+                                                                             :::::.
+
+
+
+
+
+"#
+        );
+        println!("[*] WELCOME TO DOCKYMK [*]");
+        let args: Vec<String> = env::args().collect();
+        let valid_args = ["h", "i", "dshell"];
+
+        if args[1] == "dmshell" {
+            let existing_or_new = input("[?] Existing or new project? (e/n)".to_string());
+            if existing_or_new == "e" {
+                let mut selected_projop: Option<HashMap<String, String>> = None;
+                //keeps getting input from the user until a project is found
+                while selected_projop == None {
+                    selected_projop = project_select_shell();
+                }
+                let selected_proj = selected_projop.unwrap();
+
+                if input("[?] Connect? (y/n): ".to_string()) == "y" {
+                    let mut connect_type: String = "".to_string();
+                    while connect_type == "" || connect_type == "h" {
+                        connect_type = input("[?] Connect type? (h for help)".to_string());
+                        match connect_type.as_str() {
+                            "h" => println!(
+                                "check -> show running docker instances.\nkill -> kill a docker instance\nportapp -> port an file to a docker instance"
+                            ),
+                            "check" => connect(
+                                &selected_proj["ip"],
+                                &selected_proj["password"],
+                                &["docker ps".to_string(), "exit".to_string()],
+                            ),
+
+                            "kill" => connect(
+                                &selected_proj["ip"],
+                                &selected_proj["password"],
+                                &[
+                                    format!("docker stop {}", &selected_proj["containername"])
+                                        .to_string(),
+                                    "exit".to_string(),
+                                ],
+                            ),
+                            "portapp" => {
+                                let local_path = input("[?] Local file path?: ".to_string());
+                                let filename = get_filename_of_path(&local_path);
+                                println!("{}", filename);
+                                let remote_path =
+                                    input("[?] File path within docker instance?: ".to_string());
+                                let mut start_after = String::new();
+                                while start_after != "y" && start_after != "n" {
+                                    start_after = input(
+                                        "[?] Start as background process once ported? (y/n): "
+                                            .to_string(),
+                                    );
+                                    if start_after != "y" && start_after != "n" {
+                                        println!("[!] Please enter y/n");
+                                    }
+                                }
+                                println!("[-] You will be prompted for a password [-]");
+                                transfer_scp(&local_path, &remote_path, &selected_proj["ip"]);
+                                if start_after == "n" {
+                                    connect(
+                                        &selected_proj["ip"],
+                                        &selected_proj["password"],
+                                        &[
+                                            format!(
+                                                "docker cp {} {}:{}",
+                                                format!(
+                                                    "{}/{}",
+                                                    DEFAULTREMOTETHROWAWAYPATH, filename
+                                                ),
+                                                &selected_proj["containername"],
+                                                &remote_path
+                                            ),
+                                            format!(
+                                                "rm {}/{}",
+                                                DEFAULTREMOTETHROWAWAYPATH, filename
+                                            ),
+                                            "exit".to_string(),
+                                        ],
+                                    );
+                                }
+                                if start_after == "y" {
+                                    connect(
+                                        &selected_proj["ip"],
+                                        &selected_proj["password"],
+                                        &[
+                                            format!(
+                                                "docker cp {} {}:{}",
+                                                format!(
+                                                    "{}/{}",
+                                                    DEFAULTREMOTETHROWAWAYPATH, filename
+                                                ),
+                                                &selected_proj["containername"],
+                                                &remote_path
+                                            ),
+                                            format!(
+                                                "rm {}/{}",
+                                                DEFAULTREMOTETHROWAWAYPATH, filename
+                                            ),
+                                            format!("./{}/{}", &remote_path, filename),
+                                            "exit".to_string(),
+                                        ],
+                                    );
+                                }
+                            }
+                            &_ => println!("[!] Invalid input. Input h for help. [!]"),
+                        }
                     }
                 }
             }
-        }
-        if existing_or_new == "n" {
-            let name = input("[?] Project name: ".to_string());
-            let ip = input("[?] Machine ip: ".to_string());
-            let password = input("[?] Machine password: ".to_string());
-            let mut yninitdocker: String = String::new();
-            while &yninitdocker != "y" && &yninitdocker != "n" {
-                yninitdocker = input("[?] Initialise new docker container?".to_string());
-                if yninitdocker != "y" && yninitdocker != "n" {
-                    println!("[!] Please enter either y or n [!]");
-                }
-            }
-            let mut containername: String = "".to_string();
-            if yninitdocker == "n" {
-                containername = input("[?] Existing Docker container name: ".to_string());
-            }
-            if yninitdocker == "y" {
-                println!("[*] Entering docker init [*]");
-                containername = input("[?] Desired docker container name: ".to_string());
-                let container_to_pull = input("[?] Docker image to pull: ".to_string());
-                //connects, pulls, and then initalises and runs a new docker
-                connect(
-                    &ip,
-                    &password,
-                    &[
-                        format!("docker pull {}", container_to_pull),
-                        format!(
-                            "docker run -t -d --name {} {}",
-                            containername, container_to_pull
-                        ),
-                        "exit".to_string(),
-                    ],
-                );
-            }
 
-            add_proj_to_json(
-                "project_servers_info.json".to_string(),
-                ip,
-                password,
-                name,
-                containername,
-            );
-            println!("Contents written!");
+            if existing_or_new == "n" {
+                let name = input("[?] Project name: ".to_string());
+                let ip = input("[?] Machine ip: ".to_string());
+                let password = input("[?] Machine password: ".to_string());
+                let mut yninitdocker: String = String::new();
+                while &yninitdocker != "y" && &yninitdocker != "n" {
+                    yninitdocker = input("[?] Initialise new docker container?".to_string());
+                    if yninitdocker != "y" && yninitdocker != "n" {
+                        println!("[!] Please enter either y or n [!]");
+                    }
+                }
+                let mut containername: String = "".to_string();
+                if yninitdocker == "n" {
+                    containername = input("[?] Existing Docker container name: ".to_string());
+                }
+                if yninitdocker == "y" {
+                    println!("[*] Entering docker init [*]");
+                    containername = input("[?] Desired docker container name: ".to_string());
+                    let container_to_pull = input("[?] Docker image to pull: ".to_string());
+                    //connects, pulls, and then initalises and runs a new docker
+                    connect(
+                        &ip,
+                        &password,
+                        &[
+                            format!("docker pull {}", container_to_pull),
+                            format!(
+                                "docker run -t -d --name {} {}",
+                                containername, container_to_pull
+                            ),
+                            "exit".to_string(),
+                        ],
+                    );
+                }
+
+                add_proj_to_json(
+                    "project_servers_info.json".to_string(),
+                    ip,
+                    password,
+                    name,
+                    containername,
+                );
+                println!("Contents written!");
+            }
+        }
+    }
+}
+
+fn get_filename_of_path(path: &String) -> String {
+    let split: Vec<&str> = path.split('/').collect();
+    split[split.len() - 1].to_string()
+}
+
+fn transfer_scp(local_file_path: &String, remote_path: &String, ip: &String) {
+    let mut child = match Command::new("scp")
+        .arg(local_file_path)
+        .arg(format!("{}:{}", ip, DEFAULTREMOTETHROWAWAYPATH))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit())
+        .spawn()
+    {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("[!] Failed to start scp {e}");
+            return;
+        }
+    };
+
+    match child.wait() {
+        Ok(status) if status.success() => {
+            println!("[+] Transferred file to destination");
+        }
+        Ok(status) => {
+            eprintln!("[!] scp exited: {status}");
+        }
+        Err(e) => {
+            eprintln!("[!] Failed while waiting for scp: {e}");
         }
     }
 }
@@ -99,6 +242,7 @@ fn add_proj_to_json(
     let mut file_conts = get_existing_project_info(&json_path);
 
     //regenerates the file based on those in the mut file var
+    // handrolling json absolutely awful from me tbh
     let mut char_array: Vec<char> = "{\"server_ip_and_pwords\": [".chars().collect();
     for proj in file_conts {
         let mut constructor: Vec<char> = format!(
